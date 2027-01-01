@@ -1,133 +1,197 @@
+"""Baixa e extrai os arquivos mensais publicados pela Receita Federal."""
+
 import asyncio
-from bs4 import BeautifulSoup
-from datetime import datetime
-import os
 import logging
-import httpx
-import aiofiles
+import os
+import re
+import shutil
+import xml.etree.ElementTree as ET  # noqa: S405 - a expansão de entidades é barrada abaixo
 import zipfile
+from dataclasses import dataclass
+from pathlib import Path
+from urllib.parse import unquote
 
-logging.basicConfig(level=logging.INFO)
+import httpx
 
+logger = logging.getLogger("buscacnpj.etl")
 
-def create_download_and_extraction_dirs():
-    download_dir = 'backend/etl/downloads'
-    extract_dir = 'backend/etl/extract'
-
-    os.makedirs(download_dir, exist_ok=True)
-    os.makedirs(extract_dir, exist_ok=True)
-
-    if os.access(download_dir, os.W_OK) and os.access(extract_dir, os.W_OK):
-        return download_dir, extract_dir
-    else:
-        logging.error(f"Permission denied to the directories {download_dir, extract_dir}.")
-        return None, None
-
-
-def extract_file(zip_path, extract_dir):
-    """Extrai um arquivo ZIP de forma síncrona"""
-    try:
-        with zipfile.ZipFile(zip_path, 'r') as zip_ref:
-            zip_ref.extractall(extract_dir)
-            logging.info(f"📂 Extraído de/para: {zip_path} -> {extract_dir}")
-    except FileNotFoundError:
-        logging.error(f"❌ Arquivo não encontrado: {zip_path}")
-    except zipfile.BadZipFile:
-        logging.error(f"❌ Arquivo mal-formado: {zip_path}")
-    except Exception as e:
-        logging.error(f"❌ Um erro inesperado ocorreu ao tentar extrair o arquivo: {zip_path}: {e}")
+DAV = "{DAV:}"
+EXPECTED_FILES = frozenset(
+    [f"{name}.zip" for name in (
+        "Cnaes", "Motivos", "Municipios", "Naturezas", "Paises", "Qualificacoes", "Simples",
+    )]
+    + [f"{name}{i}.zip" for name in ("Empresas", "Estabelecimentos", "Socios") for i in range(10)]
+)  # fmt: skip
+MAX_PARALLEL = 3
+MAX_ATTEMPTS = 5
+CHUNK = 1024 * 1024
+MAX_EXTRACTED_BYTES = 40 * 1024**3  # Por arquivo; barra ZIPs maliciosos.
 
 
-async def download_file_async(file_url, file_path, extract_dir, client):
-    max_attempts = 5
-    attempts = 0
+class DownloadError(Exception):
+    """Os arquivos do mês não puderam ser obtidos por completo."""
 
-    while attempts < max_attempts:
+
+@dataclass(frozen=True)
+class RemoteFile:
+    name: str
+    size: int
+    etag: str
+
+
+def new_client() -> httpx.AsyncClient:
+    return httpx.AsyncClient(timeout=httpx.Timeout(30.0, read=120.0), follow_redirects=True)
+
+
+async def _propfind(client: httpx.AsyncClient, url: str) -> list[tuple[str, ET.Element]]:
+    for attempt in range(1, MAX_ATTEMPTS + 1):
         try:
-            async with client.stream("GET", file_url) as response:
-                response.raise_for_status()
-
-                async with aiofiles.open(file_path, 'wb') as f:
-                    async for chunk in response.aiter_bytes(chunk_size=65536):
-                        if chunk:
-                            await f.write(chunk)
-
-            # Verifica se o arquivo foi baixado corretamente
-            if os.path.exists(file_path) and os.path.getsize(file_path) > 0:
-                logging.info(f"✅ Downloaded: {file_path} ({os.path.getsize(file_path)} bytes)")
-                # Extrai o arquivo em uma thread separada
-                await asyncio.to_thread(extract_file, file_path, extract_dir)
-                return True
-            else:
-                logging.warning(f"⚠️ Arquivo {file_path} está vazio ou corrompido. Tentando novamente...")
-
-        except (httpx.RequestError, httpx.HTTPStatusError) as e:
-            logging.error(f"❌ Erro durante o download {file_url} na tentativa {attempts + 1}: {e}")
-
-        attempts += 1
-        if attempts < max_attempts:
-            wait_time = 2 ** attempts
-            logging.info(f"🔄 Tentando novamente em {wait_time}s... (Tentativa {attempts}/{max_attempts})")
-            await asyncio.sleep(wait_time)
-
-    logging.error(f"❌ O download falhou {file_url} depois de {max_attempts} tentativas")
-    return False
-
-
-async def download_all_async():
-    download_dir, extract_dir = create_download_and_extraction_dirs()
-    if not download_dir:
-        return None
-
-    current_date = datetime.now().strftime('%Y-%m')
-    base_url = f'https://arquivos.receitafederal.gov.br/dados/cnpj/dados_abertos_cnpj/{current_date}/'
-
-    async with httpx.AsyncClient(timeout=httpx.Timeout(600.0, read=600.0)) as client:
-        try:
-            logging.info(f'Download iniciado em: {datetime.now()}')
-            response = await client.get(base_url)
+            response = await client.request("PROPFIND", url, headers={"Depth": "1"})
             response.raise_for_status()
-        except (httpx.RequestError, httpx.HTTPStatusError) as e:
-            logging.error(f"URL {base_url} indisponível: {e}")
-            return None
-
-        soup = BeautifulSoup(response.text, "html.parser")
-
-        tasks = []
-        for link in soup.find_all('a'):
-            href = link.get("href")
-            if not href or href == '../' or href.startswith('?') or href.startswith('/'):
-                continue
-
-            if '/' not in href and href.endswith('.zip'):
-                file_url = f"{base_url}{href}"
-                file_path = os.path.join(download_dir, href)
-
-
-                if os.path.exists(file_path):
-                    logging.info(f"⚠️ O arquivo {href} já existe. Extraindo arquivo (se necessário)...")
-                    await asyncio.to_thread(extract_file, file_path, extract_dir)
-                    continue
-
-                tasks.append(download_file_async(file_url, file_path, extract_dir, client))
-
-        if tasks:
-            await asyncio.gather(*tasks)
-
-        for file in os.listdir(download_dir):
-            if file.endswith(".zip"):
-                file_path = os.path.join(download_dir, file)
-                await asyncio.to_thread(extract_file, file_path, extract_dir)
-        
-        logging.info("🔄 Renomeando arquivos CSV...")
-        renamed_files = await asyncio.to_thread(
-            extract_dir,  
-            False  
-        )
-
-        logging.info("✅ Downloads e extrações concluído corretamente.")
-        return download_dir, extract_dir, renamed_files
+            break
+        except httpx.HTTPError as exc:
+            if attempt == MAX_ATTEMPTS:
+                raise DownloadError(f"Não foi possível listar {url}: {exc}") from exc
+            await asyncio.sleep(2**attempt)
+    if b"<!DOCTYPE" in response.content or b"<!ENTITY" in response.content:
+        raise DownloadError("Resposta inesperada do servidor da Receita")
+    try:
+        root = ET.fromstring(response.content)  # noqa: S314
+    except ET.ParseError as exc:
+        raise DownloadError("Resposta inesperada do servidor da Receita") from exc
+    entries = []
+    for item in root.iter(f"{DAV}response"):
+        name = unquote(item.findtext(f"{DAV}href", "")).rstrip("/").rsplit("/", 1)[-1]
+        entries.append((name, item))
+    return entries
 
 
-if __name__ == "__main__":
-    asyncio.run(download_all_async())
+async def list_months(client: httpx.AsyncClient, share_url: str) -> list[str]:
+    entries = await _propfind(client, f"{share_url}/")
+    return sorted(name for name, _ in entries if re.fullmatch(r"\d{4}-\d{2}", name))
+
+
+async def list_files(client: httpx.AsyncClient, share_url: str, month: str) -> list[RemoteFile]:
+    files = []
+    for name, item in await _propfind(client, f"{share_url}/{month}/"):
+        size = next((e.text for e in item.iter(f"{DAV}getcontentlength")), None)
+        etag = next((e.text for e in item.iter(f"{DAV}getetag")), None)
+        if name in EXPECTED_FILES and size:
+            files.append(RemoteFile(name, int(size), (etag or "").strip('"')))
+    return files
+
+
+async def resolve_month(
+    client: httpx.AsyncClient, share_url: str, month: str | None
+) -> tuple[str, list[RemoteFile]]:
+    """Usa o mês pedido ou o mais recente que já esteja completo."""
+    candidates = [month] if month else (await list_months(client, share_url))[:-4:-1]
+    for candidate in candidates:
+        files = await list_files(client, share_url, candidate)
+        missing = EXPECTED_FILES - {f.name for f in files}
+        if not missing:
+            return candidate, files
+        logger.warning("Mês %s incompleto: faltam %d arquivo(s)", candidate, len(missing))
+    raise DownloadError("Nenhum mês completo disponível")
+
+
+async def download_file(
+    client: httpx.AsyncClient, url: str, remote: RemoteFile, target_dir: Path
+) -> Path:
+    """Baixa um arquivo, retomando de onde parou, e confere o tamanho publicado."""
+    target = target_dir / remote.name
+    if target.exists() and target.stat().st_size == remote.size:
+        logger.info("%s já baixado", remote.name)
+        return target
+
+    # O ETag no nome impede emendar partes de versões diferentes do arquivo.
+    tag = re.sub(r"[^0-9A-Za-z]", "", remote.etag)[:16]
+    part = target_dir / f"{remote.name}.{tag}.part"
+    for attempt in range(1, MAX_ATTEMPTS + 1):
+        try:
+            done = part.stat().st_size if part.exists() else 0
+            if done > remote.size:
+                part.unlink()
+                done = 0
+            if done < remote.size:
+                headers = {"Range": f"bytes={done}-"} if done else {}
+                async with client.stream("GET", url, headers=headers) as response:
+                    response.raise_for_status()
+                    # Sem 206 o servidor ignorou o Range e mandou o arquivo inteiro.
+                    mode = "ab" if response.status_code == 206 else "wb"
+                    with part.open(mode) as output:
+                        async for chunk in response.aiter_bytes(CHUNK):
+                            await asyncio.to_thread(output.write, chunk)
+            size = part.stat().st_size
+            if size == remote.size:
+                os.replace(part, target)
+                logger.info("%s baixado (%.1f MB)", remote.name, size / 1e6)
+                return target
+            reason = f"tamanho {size}, esperado {remote.size}"
+        except (httpx.HTTPError, OSError) as exc:
+            reason = repr(exc)
+        logger.warning("%s: tentativa %d falhou (%s)", remote.name, attempt, reason)
+        if attempt < MAX_ATTEMPTS:
+            await asyncio.sleep(2**attempt)
+    raise DownloadError(f"Falha ao baixar {remote.name}")
+
+
+def extract_zip(zip_path: Path, extract_dir: Path) -> list[Path]:
+    """Extrai um ZIP plano. A leitura completa confere o CRC de cada arquivo."""
+    extracted = []
+    try:
+        with zipfile.ZipFile(zip_path) as archive:
+            for info in archive.infolist():
+                name = info.filename
+                if info.is_dir() or not re.fullmatch(r"[\w.$-]+", name) or name.startswith("."):
+                    raise DownloadError(f"Nome inesperado em {zip_path.name}: {name!r}")
+                if info.file_size > MAX_EXTRACTED_BYTES:
+                    raise DownloadError(f"Arquivo grande demais em {zip_path.name}: {name}")
+                target = extract_dir / name
+                if not (target.exists() and target.stat().st_size == info.file_size):
+                    part = extract_dir / f"{name}.part"
+                    with archive.open(info) as source, part.open("wb") as output:
+                        shutil.copyfileobj(source, output, CHUNK)
+                    os.replace(part, target)
+                extracted.append(target)
+    except (zipfile.BadZipFile, EOFError, OSError) as exc:
+        raise DownloadError(f"Não foi possível extrair {zip_path.name}: {exc}") from exc
+    return extracted
+
+
+async def download_month(
+    share_url: str,
+    data_dir: Path,
+    month: str | None = None,
+    client: httpx.AsyncClient | None = None,
+) -> tuple[str, Path]:
+    """Baixa e extrai um mês. Devolve o mês e a pasta com os CSVs."""
+    async with client or new_client() as http:
+        month, files = await resolve_month(http, share_url, month)
+        download_dir = data_dir / "downloads" / month
+        extract_dir = data_dir / "extract" / month
+        download_dir.mkdir(parents=True, exist_ok=True)
+        extract_dir.mkdir(parents=True, exist_ok=True)
+        total = sum(f.size for f in files)
+        logger.info("Mês %s: %d arquivos, %.1f GB", month, len(files), total / 1e9)
+
+        downloads = asyncio.Semaphore(MAX_PARALLEL)
+
+        async def process(remote: RemoteFile) -> None:
+            async with downloads:
+                path = await download_file(
+                    http, f"{share_url}/{month}/{remote.name}", remote, download_dir
+                )
+                try:
+                    await asyncio.to_thread(extract_zip, path, extract_dir)
+                except DownloadError:
+                    # ZIP corrompido com tamanho certo: descarta para baixar de novo.
+                    path.unlink(missing_ok=True)
+                    raise
+
+        # Espera todos: uma falha não desperdiça os downloads em andamento.
+        results = await asyncio.gather(*(process(f) for f in files), return_exceptions=True)
+        errors = [r for r in results if isinstance(r, BaseException)]
+        if errors:
+            raise DownloadError(f"{len(errors)} arquivo(s) com falha") from errors[0]
+    return month, extract_dir

@@ -1,345 +1,273 @@
+// Endereço da API: local durante o desenvolvimento, produção nos demais casos.
+const LOCAL_HOSTS = ['localhost', '127.0.0.1', ''];
+const API_BASE_URL = LOCAL_HOSTS.includes(window.location.hostname)
+  ? 'http://localhost:8000'
+  : 'https://api-buscacnpjsimples.com.br';
+const REQUEST_TIMEOUT_MS = 15000;
 
+const EXAMPLE = {
+  cnpj: '00000000000000',
+  razao_social: 'EMPRESA EXEMPLO LTDA',
+  nome_fantasia: 'EXEMPLO',
+  matriz_filial: 'Matriz',
+  situacao_cadastral: 'Ativa',
+  data_inicio_atividade: '2000-01-01',
+  cnae_principal: '4711302 - Comércio varejista de mercadorias em geral',
+  natureza_juridica: '2062 - Sociedade Empresária Limitada',
+  capital_social: '1000,00',
+  porte_empresa: 'Microempresa (ME)',
+  municipio: 'SAO PAULO',
+  uf: 'SP',
+  telefones: [{ ddd: '11', numero: '900000000', is_fax: false }],
+  opcao_simples: true,
+  opcao_mei: false,
+  QSA: [{ nome_socio: 'SOCIA EXEMPLO', qualificacao_socio: 'Administrador' }],
+};
 
-// FAQ Toggle
-const faqQuestions = document.querySelectorAll('.faq-question');
+const $ = (id) => document.getElementById(id);
+const input = $('cnpjInput');
+const resultBody = $('resultBody');
+let currentRequest = null;
 
-faqQuestions.forEach(question => {
-  question.addEventListener('click', () => {
-    const faqItem = question.parentElement;
-    faqItem.classList.toggle('active');
-  });
-});
+// Cria elementos sem innerHTML: os dados da API entram sempre como texto.
+function el(tag, className, ...children) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  node.append(...children);
+  return node;
+}
 
-// Copy Pix Key
-// Função para copiar a Base URL
-document.getElementById('baseEndpoint').addEventListener('click', function() {
-  const button = this;
-  const baseUrl = 'https://api-buscacnpjsimples.com.br/cnpj/:cnpj';
-  
-  // Copiar para área de transferência
-  navigator.clipboard.writeText(baseUrl).then(() => {
-    // Salvar texto original
-    const originalText = button.innerHTML;
-    
-    // Adicionar classe de sucesso
-    button.classList.add('copied');
-    
-    // Mudar texto do botão
-    button.innerHTML = '✓ Copiado!';
-    
-    // Remover classe e restaurar texto após 2 segundos
-    setTimeout(() => {
-      button.classList.remove('copied');
-      button.innerHTML = originalText;
-    }, 2000);
-  }).catch(err => {
-    console.error('Erro ao copiar:', err);
-    button.innerHTML = '✗ Erro';
-    setTimeout(() => {
-      button.innerHTML = 'Copiar';
-    }, 2000);
-  });
-});
+// ---------- CNPJ ----------
 
-// Função para copiar chave PIX (já existente no seu código)
-function copyPixKey() {
-  const pixKey = 'sua-chave-pix-aqui'; // Substitua pela sua chave PIX real
-  const pixMessage = document.getElementById('pixMessage');
-  
-  navigator.clipboard.writeText(pixKey).then(() => {
-    pixMessage.textContent = 'Chave Pix copiada com sucesso!';
-    pixMessage.style.opacity = '1';
-    
-    setTimeout(() => {
-      pixMessage.style.opacity = '0';
-    }, 3000);
-  }).catch(err => {
-    console.error('Erro ao copiar chave Pix:', err);
-    pixMessage.textContent = '✗ Erro ao copiar. Tente novamente.';
-    pixMessage.style.color = '#ef4444';
-    pixMessage.style.opacity = '1';
-    
-    setTimeout(() => {
-      pixMessage.style.opacity = '0';
-      pixMessage.style.color = '#009866';
-    }, 3000);
+function normalizeCnpj(value) {
+  return value.replace(/[.\-/\s]/g, '').toUpperCase();
+}
+
+// Aceita CNPJ numérico e alfanumérico (módulo 11, valor ASCII menos 48).
+function isValidCnpj(cnpj) {
+  if (!/^[0-9A-Z]{12}[0-9]{2}$/.test(cnpj)) return false;
+  const weights = [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+  return [12, 13].every((length) => {
+    const used = weights.slice(-length);
+    const sum = used.reduce((acc, w, i) => acc + (cnpj.charCodeAt(i) - 48) * w, 0);
+    const rest = sum % 11;
+    return Number(cnpj[length]) === (rest < 2 ? 0 : 11 - rest);
   });
 }
 
+// ---------- Formatação ----------
 
-function getCurrentYear() {
-  const year = new Date()
-  year.getFullYear()
-  return year
-}
-
-// Funções do Modal CNPJ
-// Declarar variáveis globalmente
-let modal;
-let modalContent;
-let testForm;
-
-// Inicializar quando o DOM estiver pronto
-document.addEventListener('DOMContentLoaded', function() {
-  modal = document.getElementById('modalCnpj');
-  modalContent = document.getElementById('modalContent');
-  testForm = document.getElementById('testForm');
-  
-  initializeModal();
-});
-
-// Abrir modal
-function openModal() {
-  if (modal) {
-    modal.classList.add('active');
-    document.body.style.overflow = 'hidden';
-  }
-}
-
-// Fechar modal
-function closeModal() {
-  if (modal) {
-    modal.classList.remove('active');
-    document.body.style.overflow = '';
-  }
-}
-
-// Inicializar eventos do modal
-function initializeModal() {
-  // Fechar modal ao clicar fora
-  if (modal) {
-    modal.addEventListener('click', (e) => {
-      if (e.target === modal) {
-        closeModal();
-      }
-    });
-  }
-
-  // Fechar modal com tecla ESC
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && modal && modal.classList.contains('active')) {
-      closeModal();
-    }
-  });
-
-  // Adicionar evento de submit ao formulário
-  if (testForm) {
-    testForm.addEventListener('submit', handleFormSubmit);
-  }
-}
-
-// Formatar CNPJ para exibição
 function formatCnpj(cnpj) {
-  return cnpj.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5');
+  return cnpj.replace(/^(.{2})(.{3})(.{3})(.{4})(.{2})$/, '$1.$2.$3/$4-$5');
 }
 
-// Formatar data
-function formatDate(dateString) {
-  if (!dateString) return 'Não informado';
-  const [year, month, day] = dateString.split('-');
-  return `${day}/${month}/${year}`;
+function formatDate(value) {
+  return value ? value.split('-').reverse().join('/') : null;
 }
 
-// Renderizar dados no modal
-function renderModalData(data) {
-  if (!modalContent) return;
-  
-  const situacao = data.situacao_cadastral?.toLowerCase() === 'ativa' ? 'active' : 'inactive';
-  const situacaoIcon = situacao === 'active' 
-    ? '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>'
-    : '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>';
-
-  modalContent.innerHTML = `
-    <div class="status-badge ${situacao}">
-      ${situacaoIcon}
-      ${data.situacao_cadastral || 'Status não informado'}
-    </div>
-
-    <div class="modal-data-grid">
-      <div class="data-item">
-        <div class="data-label">CNPJ</div>
-        <div class="data-value">${formatCnpj(data.cnpj)}</div>
-      </div>
-
-      <div class="data-item">
-        <div class="data-label">Razão Social</div>
-        <div class="data-value">${data.razao_social || '<span class="empty">Não informado</span>'}</div>
-      </div>
-
-      <div class="data-item">
-        <div class="data-label">Nome Fantasia</div>
-        <div class="data-value">${data.nome_fantasia || '<span class="empty">Não informado</span>'}</div>
-      </div>
-
-      <div class="data-item">
-        <div class="data-label">Data de Abertura</div>
-        <div class="data-value">${formatDate(data.data_abertura)}</div>
-      </div>
-
-      <div class="data-item">
-        <div class="data-label">Natureza Jurídica</div>
-        <div class="data-value">${data.natureza_juridica || '<span class="empty">Não informado</span>'}</div>
-      </div>
-
-      <div class="data-item">
-        <div class="data-label">Porte</div>
-        <div class="data-value">${data.porte || '<span class="empty">Não informado</span>'}</div>
-      </div>
-    </div>
-
-    <div class="modal-divider"></div>
-
-    <div class="modal-data-grid">
-      <div class="data-item">
-        <div class="data-label">Logradouro</div>
-        <div class="data-value">${data.logradouro || '<span class="empty">Não informado</span>'}</div>
-      </div>
-
-      <div class="data-item">
-        <div class="data-label">Número</div>
-        <div class="data-value">${data.numero || '<span class="empty">Não informado</span>'}</div>
-      </div>
-
-      <div class="data-item">
-        <div class="data-label">Complemento</div>
-        <div class="data-value">${data.complemento || '<span class="empty">Não informado</span>'}</div>
-      </div>
-
-      <div class="data-item">
-        <div class="data-label">Bairro</div>
-        <div class="data-value">${data.bairro || '<span class="empty">Não informado</span>'}</div>
-      </div>
-
-      <div class="data-item">
-        <div class="data-label">Município</div>
-        <div class="data-value">${data.municipio || '<span class="empty">Não informado</span>'}</div>
-      </div>
-
-      <div class="data-item">
-        <div class="data-label">UF</div>
-        <div class="data-value">${data.uf || '<span class="empty">Não informado</span>'}</div>
-      </div>
-
-      <div class="data-item">
-        <div class="data-label">CEP</div>
-        <div class="data-value">${data.cep || '<span class="empty">Não informado</span>'}</div>
-      </div>
-
-      <div class="data-item">
-        <div class="data-label">Email</div>
-        <div class="data-value">${data.email || '<span class="empty">Não informado</span>'}</div>
-      </div>
-
-      <div class="data-item">
-        <div class="data-label">Telefone</div>
-        <div class="data-value">${data.telefone || '<span class="empty">Não informado</span>'}</div>
-      </div>
-    </div>
-
-    <div class="modal-footer">
-      <button class="modal-button modal-button-secondary" onclick="closeModal()">
-        Fechar
-      </button>
-      <button class="modal-button modal-button-primary" onclick="copyModalData()">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-        </svg>
-        Copiar Dados
-      </button>
-    </div>
-  `;
+function formatMoney(value) {
+  const number = Number(value?.replace(',', '.'));
+  if (!value || Number.isNaN(number)) return value;
+  return number.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
 
-// Renderizar erro no modal
-function renderModalError(message) {
-  if (!modalContent) return;
-  
-  modalContent.innerHTML = `
-    <div class="modal-error">
-      <div class="modal-error-icon">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="10"></circle>
-          <line x1="12" y1="8" x2="12" y2="12"></line>
-          <line x1="12" y1="16" x2="12.01" y2="16"></line>
-        </svg>
-      </div>
-      <p class="modal-error-text">${message}</p>
-    </div>
-    <div class="modal-footer">
-      <button class="modal-button modal-button-secondary" onclick="closeModal()">
-        Fechar
-      </button>
-    </div>
-  `;
+function formatPhones(phones) {
+  return phones
+    .map((p) => `${p.ddd ? `(${p.ddd}) ` : ''}${p.numero}${p.is_fax ? ' (fax)' : ''}`)
+    .join(', ');
 }
 
-// Copiar dados do modal
-function copyModalData() {
-  if (!modalContent) return;
-  
-  const dataItems = modalContent.querySelectorAll('.data-item');
-  let text = 'DADOS DA EMPRESA\n\n';
-  
-  dataItems.forEach(item => {
-    const label = item.querySelector('.data-label').textContent;
-    const value = item.querySelector('.data-value').textContent.trim();
-    if (value && !value.includes('Não informado')) {
-      text += `${label}: ${value}\n`;
-    }
-  });
-
-  navigator.clipboard.writeText(text).then(() => {
-    const btn = event.target.closest('button');
-    const originalText = btn.innerHTML;
-    btn.innerHTML = `
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <polyline points="20 6 9 17 4 12"></polyline>
-      </svg>
-      Copiado!
-    `;
-    setTimeout(() => {
-      btn.innerHTML = originalText;
-    }, 2000);
-  });
+function formatOption(value) {
+  return value === null ? null : value ? 'Sim' : 'Não';
 }
 
-// Submissão do formulário
-async function handleFormSubmit(e) {
-  e.preventDefault();
-  
-  const cnpjInput = document.getElementById('cnpjInput');
-  const cnpj = cnpjInput.value.replace(/\D/g, '');
-  
-  if (cnpj.length !== 14) {
-    alert('Por favor, insira um CNPJ válido com 14 dígitos.');
+// ---------- Resultado ----------
+
+function renderJson(data) {
+  const text = JSON.stringify(data, null, 2);
+  const token = /("(?:\\.|[^"\\])*")(\s*:)?|\b(?:true|false|null)\b|-?\d+/g;
+  const nodes = [];
+  let last = 0;
+  for (const match of text.matchAll(token)) {
+    const [whole, string, colon] = match;
+    const kind = colon ? 'j-key' : string ? 'j-string' : 'j-literal';
+    nodes.push(text.slice(last, match.index), el('span', kind, string || whole), colon || '');
+    last = match.index + whole.length;
+  }
+  $('panelJson').replaceChildren(...nodes, text.slice(last));
+}
+
+function renderSummary(data) {
+  const address = [data.logradouro, data.numero, data.complemento, data.bairro];
+  const facts = [
+    ['CNPJ', formatCnpj(data.cnpj)],
+    ['Nome fantasia', data.nome_fantasia],
+    ['Abertura', formatDate(data.data_inicio_atividade)],
+    ['Porte', data.porte_empresa],
+    ['Capital social', formatMoney(data.capital_social)],
+    ['Natureza jurídica', data.natureza_juridica],
+    ['Atividade principal', data.cnae_principal],
+    ['Endereço', address.filter(Boolean).join(', ')],
+    ['Município', [data.municipio, data.uf].filter(Boolean).join(' - ')],
+    ['Telefones', formatPhones(data.telefones)],
+    ['E-mail', data.email],
+    ['Simples Nacional', formatOption(data.opcao_simples)],
+    ['MEI', formatOption(data.opcao_mei)],
+    ['Sócios', data.QSA.map((s) => s.nome_socio).filter(Boolean).join(', ')],
+  ].filter(([, value]) => value);
+
+  const active = data.situacao_cadastral === 'Ativa';
+  $('panelSummary').replaceChildren(
+    el('h3', '', data.razao_social || 'Razão social não informada'),
+    el('p', `state${active ? ' active' : ''}`, data.situacao_cadastral || 'Situação não informada'),
+    el('dl', 'facts', ...facts.map(([k, v]) => el('div', '', el('dt', '', k), el('dd', '', v))))
+  );
+}
+
+function renderResult(data) {
+  renderJson(data);
+  if (data.cnpj) {
+    renderSummary(data);
+  } else {
+    $('panelSummary').replaceChildren(el('p', '', data.mensagem));
+  }
+  resultBody.scrollTop = 0;
+}
+
+function setStatus(text, isError = false) {
+  $('searchStatus').textContent = text;
+  $('searchStatus').classList.toggle('error', isError);
+}
+
+// ---------- Consulta ----------
+
+async function search(value) {
+  const cnpj = normalizeCnpj(value);
+  const valid = isValidCnpj(cnpj);
+  input.parentElement.classList.toggle('invalid', !valid);
+  input.setAttribute('aria-invalid', String(!valid));
+  if (!valid) {
+    setStatus('CNPJ inválido. Confira os 14 caracteres.', true);
+    input.focus();
     return;
   }
 
-  // Abrir modal com loading
-  openModal();
-  if (modalContent) {
-    modalContent.innerHTML = `
-      <div class="modal-loading">
-        <div class="spinner"></div>
-        <p class="modal-loading-text">Consultando CNPJ...</p>
-      </div>
-    `;
-  }
-
+  input.value = formatCnpj(cnpj);
+  currentRequest?.abort('replaced');
+  const request = new AbortController();
+  currentRequest = request;
+  const timeout = setTimeout(() => request.abort('timeout'), REQUEST_TIMEOUT_MS);
+  setStatus('Consultando...');
+  resultBody.classList.add('loading');
+  const start = performance.now();
   try {
-    const response = await fetch(`https://api-buscacnpjsimples.com.br/cnpj/${cnpj}`);
-    
-    if (!response.ok) {
-      throw new Error('CNPJ não encontrado ou erro na consulta.');
-    }
-    
+    const response = await fetch(`${API_BASE_URL}/cnpj/${cnpj}`, { signal: request.signal });
     const data = await response.json();
-    renderModalData(data);
-    
-  } catch (error) {
-    renderModalError(
-      error.message || 'Erro ao consultar o CNPJ. Por favor, tente novamente.'
-    );
+    const elapsed = Math.round(performance.now() - start);
+    renderResult(data);
+    if (response.ok) {
+      setStatus(`200 em ${elapsed} ms`);
+    } else {
+      setStatus(`${response.status}: ${data.mensagem}`, true);
+    }
+  } catch (err) {
+    if (request.signal.reason === 'replaced') return;
+    console.error('Erro na consulta:', err);
+    setStatus('Não foi possível conectar à API. Tente novamente.', true);
+  } finally {
+    clearTimeout(timeout);
+    if (currentRequest === request) resultBody.classList.remove('loading');
   }
 }
+
+async function loadStatus() {
+  try {
+    const response = await fetch(`${API_BASE_URL}/status`);
+    if (!response.ok) return;
+    const status = await response.json();
+    $('totalCnpjs').textContent = status.total_cnpjs.toLocaleString('pt-BR');
+    $('lastUpdate').textContent = formatDate(status.data_extracao);
+    $('dataset').hidden = false;
+  } catch (err) {
+    console.error('Não foi possível carregar os dados da base:', err);
+  }
+}
+
+// ---------- Componentes ----------
+
+function setupTabs(tablist) {
+  const tabs = [...tablist.querySelectorAll('[role="tab"]')];
+  const select = (selected) => {
+    tabs.forEach((tab) => {
+      const active = tab === selected;
+      tab.setAttribute('aria-selected', String(active));
+      tab.tabIndex = active ? 0 : -1;
+      $(tab.getAttribute('aria-controls')).hidden = !active;
+    });
+  };
+  tabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => select(tab));
+    tab.addEventListener('keydown', (event) => {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+      if (!step) return;
+      const next = tabs[(index + step + tabs.length) % tabs.length];
+      select(next);
+      next.focus();
+    });
+  });
+}
+
+function setupCopy(button, getText) {
+  let timer;
+  button.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(getText());
+      button.textContent = 'Copiado';
+    } catch (err) {
+      console.error('Erro ao copiar:', err);
+      button.textContent = 'Não copiou';
+    }
+    clearTimeout(timer);
+    timer = setTimeout(() => (button.textContent = 'Copiar'), 2000);
+  });
+}
+
+// Destaca no menu lateral a seção que está sendo lida.
+function setupDocsNav() {
+  const links = [...document.querySelectorAll('.docs-nav a')];
+  const sections = links.map((link) => document.querySelector(link.hash));
+  const update = () => {
+    const atEnd = window.innerHeight + window.scrollY >= document.body.scrollHeight - 2;
+    const passed = sections.filter((s) => s.getBoundingClientRect().top < 160).length;
+    const current = atEnd ? links.length - 1 : Math.max(passed - 1, 0);
+    links.forEach((link, i) => {
+      if (i === current) link.setAttribute('aria-current', 'true');
+      else link.removeAttribute('aria-current');
+    });
+  };
+  window.addEventListener('scroll', update, { passive: true });
+  update();
+}
+
+// ---------- Inicialização ----------
+
+$('year').textContent = new Date().getFullYear();
+document.querySelectorAll('[role="tablist"]').forEach(setupTabs);
+setupCopy($('copyResult'), () => $('panelJson').textContent);
+setupCopy($('copyCode'), () => document.querySelector('.code pre:not([hidden])').textContent);
+setupDocsNav();
+
+$('searchForm').addEventListener('submit', (event) => {
+  event.preventDefault();
+  search(input.value);
+});
+input.addEventListener('input', () => {
+  input.parentElement.classList.remove('invalid');
+  input.removeAttribute('aria-invalid');
+});
+document.querySelectorAll('[data-cnpj]').forEach((button) => {
+  button.addEventListener('click', () => search(button.dataset.cnpj));
+});
+
+renderResult(EXAMPLE);
+loadStatus();

@@ -13,3 +13,10 @@ api/services/**/__pycache__/
 **/parquet
 /__ndjson__
 **/ndjson
+# Base gerada e ambiente local
+/backend/data/
+*.duckdb
+*.duckdb.wal
+.venv/
+.pytest_cache/
+.ruff_cache/

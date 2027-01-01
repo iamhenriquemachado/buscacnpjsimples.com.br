@@ -2,483 +2,214 @@
 <html lang="pt-BR">
 
 <head>
-  <!-- CONFIGURAÇÃO BÁSICA -->
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
 
-  <!-- TÍTULO E DESCRIÇÃO -->
   <title>Busca CNPJ Simples - API pública e gratuita</title>
-  <meta name="description" content="A Busca CNPJ Simples é uma API pública e open-source para consultar dados de empresas brasileiras pela Receita Federal, com respostas em JSON prontas para uso.">
-  <meta name="keywords" content="API CNPJ, consulta CNPJ, open source, Receita Federal, dados públicos, JSON, API gratuita, empresas brasileiras">
+  <meta name="description" content="Digite um CNPJ e veja os dados da empresa. API grátis, sem cadastro, com dados da Receita Federal.">
   <meta name="author" content="Henrique de Castro Machado">
+  <meta name="theme-color" content="#ffffff">
+  <script src="./scripts/theme.js"></script>
+  <link rel="canonical" href="https://buscacnpjsimples.com.br/">
 
-  <!-- SEO AVANÇADO -->
-  <meta name="robots" content="index, follow">
-  <meta name="language" content="pt-BR">
-  <meta name="revisit-after" content="7 days">
-
-  <!-- OPEN GRAPH (Facebook, LinkedIn, WhatsApp) -->
   <meta property="og:title" content="Busca CNPJ Simples - API pública e gratuita">
-  <meta property="og:description" content="Consulte dados de empresas brasileiras com a API pública e open-source Busca CNPJ Simples.">
+  <meta property="og:description" content="Digite um CNPJ e veja os dados da empresa. Grátis e sem cadastro.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://buscacnpjsimples.com.br/">
-  <meta property="og:image" content="https://buscacnpjsimples.com.br/frontend/assets/og-image.png">
   <meta property="og:locale" content="pt_BR">
-
-  <!-- TWITTER CARD -->
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Busca CNPJ Simples - API pública e gratuita">
-  <meta name="twitter:description" content="Consulte dados de empresas brasileiras via API RESTful gratuita.">
-  <meta name="twitter:image" content="https://buscacnpjsimples.com.br/frontend/assets/og-image.png">
+  <meta name="twitter:card" content="summary">
   <meta name="twitter:creator" content="@henriquecm">
 
-  <!-- FAVICON E ESTILOS -->
-  <link rel="icon" type="image/svg+xml" href="/frontend/assets/favicon.svg" />
-  <link rel="stylesheet" href="./css/styles.css" />
-
-  <!-- CANONICAL URL -->
-  <link rel="canonical" href="https://buscacnpjsimples.com.br/">
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="./css/styles.css">
+  <script src="./scripts/animations.js" defer></script>
 </head>
 
-
 <body>
-  <!-- HEADER MELHORADO -->
-  <header>
-    <div class="header-container">
-      <!-- LOGO -->
-      <a href="#" class="logo">
-        <div class="logo-icon">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
-            <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
-            <line x1="12" y1="22.08" x2="12" y2="12"></line>
-          </svg>
-        </div>
-        <div class="logo-text">
-          <h1>Busca CNPJ Simples</h1>
-          <span>API RESTFUL</span>
-        </div>
-      </a>
-      
-      <!-- MENU TOGGLE (Mobile) -->
-      <button class="menu-toggle" aria-label="Toggle menu">
-        <span></span>
-        <span></span>
-        <span></span>
+  <a class="skip-link" href="#docs">Pular para como usar</a>
+
+  <header class="topbar">
+    <a class="brand" href="#inicio">
+      <img class="on-light" src="./assets/wordmark.svg" alt="Busca CNPJ Simples, início" width="245" height="38">
+      <img class="on-dark" src="./assets/wordmark-dark.svg" alt="Busca CNPJ Simples, início" width="245" height="38">
+    </a>
+    <nav aria-label="Principal">
+      <a href="#docs">Como usar</a>
+      <a href="https://github.com/iamhenriquemachado/buscacnpjsimples" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <button type="button" class="theme-toggle" id="themeToggle" aria-label="Modo escuro" aria-pressed="false">
+        <svg class="on-light" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
+        <svg class="on-dark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
       </button>
-      
-      <!-- NAVEGAÇÃO -->
-      <nav class="nav-menu">
-        <ul class="nav-links">
-          <li><a href="#inicio" class="active">Início</a></li>
-          <li><a href="#documentacao">Documentação</a></li>
-          <li><a href="#dados">Dados</a></li>
-          <li><a href="#faq">FAQ</a></li>
-        </ul>
-        <a href="#apoiar" class="cta-button">Apoiar Projeto</a>
-      </nav>
-    </div>
+    </nav>
   </header>
 
-  <!-- HERO -->
   <main>
     <section class="hero" id="inicio">
-      <!-- SOBRE A API -->
-      <section class="section-api">
-        <div class="section-header">
-          <div class="section-icon">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="10"></circle>
-              <line x1="12" y1="16" x2="12" y2="12"></line>
-              <line x1="12" y1="8" x2="12.01" y2="8"></line>
-            </svg>
+      <h1>Consulte qualquer CNPJ.</h1>
+      <p class="lead">Digite o número e veja os dados da empresa. Para usar no seu sistema, é a mesma consulta: grátis e sem cadastro.</p>
+
+      <div class="window">
+        <form class="window-bar" id="searchForm" novalidate>
+          <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+          <label class="address">
+            <span class="method">GET</span>
+            <span class="path">/cnpj/</span>
+            <input id="cnpjInput" type="text" maxlength="20" placeholder="00.000.000/0001-91"
+              aria-label="CNPJ" aria-describedby="searchStatus" autocomplete="off" spellcheck="false" autocapitalize="characters">
+          </label>
+          <button type="submit">Consultar</button>
+        </form>
+
+        <div class="window-tools">
+          <div class="tabs" role="tablist" aria-label="Formato do resultado">
+            <button type="button" role="tab" id="tabJson" aria-controls="panelJson" aria-selected="true">JSON</button>
+            <button type="button" role="tab" id="tabSummary" aria-controls="panelSummary" aria-selected="false" tabindex="-1">Resumo</button>
           </div>
-          <div class="section-text">
-            <h3>Introdução</h3>
-            <p class="section-subtitle">Conheça a API pública e gratuita para consulta de CNPJs</p>
-          </div>
+          <p id="searchStatus" role="status">Empresa de exemplo</p>
+          <button type="button" class="copy" id="copyResult">Copiar</button>
         </div>
-        <div class="section-content">
-          <p>
-            A <strong>Busca CNPJ Simples</strong> é uma API pública e open-source que oferece acesso gratuito às informações de empresas brasileiras. Informe um CNPJ válido e obtenha um JSON pronto para uso. Você terá acesso a um único endpoint.  
-          </p>
+
+        <div class="window-body" id="resultBody">
+          <pre id="panelJson" role="tabpanel" aria-labelledby="tabJson" tabindex="0"></pre>
+          <div id="panelSummary" role="tabpanel" aria-labelledby="tabSummary" tabindex="0" hidden></div>
         </div>
-      </section>
+      </div>
+
+      <p class="try">
+        Quer testar? Tente
+        <button type="button" data-cnpj="00000000000191">Banco do Brasil</button> ou
+        <button type="button" data-cnpj="33000167000101">Petrobras</button>
+      </p>
+      <p class="dataset" id="dataset" hidden>
+        <strong id="totalCnpjs"></strong> CNPJs, com dados da Receita Federal de <strong id="lastUpdate"></strong>.
+      </p>
     </section>
 
-    <!-- COMO USAR -->
-    <section class="section-api" id="documentacao">
-      <div class="section-header">
-        <div class="section-icon">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-            <polyline points="14 2 14 8 20 8"></polyline>
-            <line x1="16" y1="13" x2="8" y2="13"></line>
-            <line x1="16" y1="17" x2="8" y2="17"></line>
-            <polyline points="10 9 9 9 8 9"></polyline>
-          </svg>
-        </div>
-        <div class="section-text">
-          <h3>Documentação</h3>
-          <p class="section-subtitle">Aprenda como integrar e usar a API em seus projetos</p>
-        </div>
-      </div>
-      <div class="section-content">
-        <p>
-          A API utiliza o método HTTP GET e pode ser consultada por meio do
-          seguinte endpoint principal, retornando os dados em formato JSON
-          estruturado, ideal para consumo em aplicações modernas. Para começar a
-          utilizar a API, utilize o seguinte endpoint:
-        </p>
+    <div class="docs" id="docs">
+      <nav class="docs-nav" aria-label="Como usar">
+        <a href="#comecar">Comece aqui</a>
+        <a href="#cnpj">Como escrever o CNPJ</a>
+        <a href="#resposta">O que você recebe</a>
+        <a href="#erros">Quando algo dá errado</a>
+        <a href="#limites">Limite de consultas</a>
+        <a href="#dados">De onde vêm os dados</a>
+      </nav>
 
-      <div class="code-label">Requisição</div>
-      <p class="base-url">
-        <strong>Base URL:</strong>
-        <code class="base-url-code">https://api-buscacnpjsimples.com.br/cnpj/:cnpj</code>
-         <button id="baseEndpoint">Copiar</button>
-      </p>
-     
+      <div class="docs-content">
+        <section id="comecar">
+          <h2>Comece aqui</h2>
+          <p>Coloque o CNPJ no final do endereço e pronto. Você não precisa criar conta nem pedir uma chave, e funciona também direto de um site. Copie um exemplo e troque o número:</p>
+          <div class="code">
+            <div class="code-bar">
+              <div class="tabs" role="tablist" aria-label="Linguagem do exemplo">
+                <button type="button" role="tab" id="tabCurl" aria-controls="codeCurl" aria-selected="true">cURL</button>
+                <button type="button" role="tab" id="tabJs" aria-controls="codeJs" aria-selected="false" tabindex="-1">JavaScript</button>
+                <button type="button" role="tab" id="tabPy" aria-controls="codePy" aria-selected="false" tabindex="-1">Python</button>
+              </div>
+              <button type="button" class="copy" id="copyCode">Copiar</button>
+            </div>
+            <pre id="codeCurl" role="tabpanel" aria-labelledby="tabCurl" tabindex="0"><span class="j-key">curl</span> <span class="j-string">https://api-buscacnpjsimples.com.br/cnpj/00000000000191</span></pre>
+            <pre id="codeJs" role="tabpanel" aria-labelledby="tabJs" tabindex="0" hidden><span class="j-key">const</span> resposta = <span class="j-key">await</span> fetch(
+  <span class="j-string">'https://api-buscacnpjsimples.com.br/cnpj/00000000000191'</span>
+);
+<span class="j-key">const</span> empresa = <span class="j-key">await</span> resposta.json();
+console.log(empresa.razao_social);</pre>
+            <pre id="codePy" role="tabpanel" aria-labelledby="tabPy" tabindex="0" hidden><span class="j-key">import</span> requests
 
-      <div class="code-label">Parâmetros</div>
-      </p>
-
-      <table>
-        <thead>
-          <tr>
-            <th>Formato</th>
-            <th>Exemplo</th>
-            <th>Descrição</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>Somente números</td>
-            <td>00000000000191</td>
-            <td>
-              Formato mais simples e recomendado para chamadas programáticas.
-            </td>
-          </tr>
-          <tr>
-            <td>Com pontuação completa</td>
-            <td>00.000.000/0000-91</td>
-            <td>
-              Inclui pontos, barra e hífen. Aceito pela API sem problemas.
-            </td>
-          </tr>
-          <tr>
-            <td>Com pontos e barra (sem hífen)</td>
-            <td>00.000.000/000091</td>
-            <td>
-              Alternativa intermediária, útil quando não se deseja usar o
-              hífen.
-            </td>
-          </tr>
-        </tbody>
-      </table>
-
-      <div class="code-label">Teste a API</div>
-      <p>
-        Insira abaixo um número de CNPJ válido para consultar os dados
-        diretamente da <strong>API Busca CNPJ Simples</strong>. O retorno é
-        rápido e totalmente gratuito.
-      </p>
-
-      <form class="test-form" id="testForm">
-        <input type="text" id="cnpjInput" placeholder="Digite o CNPJ (ex: 00000000000191)" maxlength="14"
-          pattern="[0-9]*" required />
-        <button type="submit">Buscar informações</button>
-      </form>
-
-      <br>
-
-      <div class="code-label">Resposta JSON</div>
-      <pre>{
-  <span class="json-key">"cnpj"</span><span class="json-punctuation">:</span> <span class="json-string">"00000000000191"</span><span class="json-punctuation">,</span>
-  <span class="json-key">"razao_social"</span><span class="json-punctuation">:</span> <span class="json-string">"EMPRESA EXEMPLO LTDA"</span><span class="json-punctuation">,</span>
-  <span class="json-key">"nome_fantasia"</span><span class="json-punctuation">:</span> <span class="json-string">"EMPRESA EXEMPLO"</span><span class="json-punctuation">,</span>
-  <span class="json-key">"uf"</span><span class="json-punctuation">:</span> <span class="json-string">"SP"</span><span class="json-punctuation">,</span>
-  <span class="json-key">"municipio"</span><span class="json-punctuation">:</span> <span class="json-string">"São Paulo"</span><span class="json-punctuation">,</span>
-  <span class="json-key">"data_abertura"</span><span class="json-punctuation">:</span> <span class="json-string">"1995-07-12"</span>
-}</pre>
-      </div>
-    </section>
-
-   <section class="section-api" id="dados">
-      <div class="section-header">
-        <div class="section-icon">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
-            <polyline points="7.5 4.21 12 6.81 16.5 4.21"></polyline>
-            <polyline points="7.5 19.79 7.5 14.6 3 12"></polyline>
-            <polyline points="21 12 16.5 14.6 16.5 19.79"></polyline>
-            <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
-            <line x1="12" y1="22.08" x2="12" y2="12"></line>
-          </svg>
-        </div>
-        <div class="section-text">
-          <h3>Dados</h3>
-          <p class="section-subtitle">Informações atualizadas mensalmente pela Receita Federal do Brasil</p>
-        </div>
-      </div>
-      <div class="section-content">
-        <p>
-          Todos os dados são disponibilizados publicamente pela Receita Federal. A base é atualizada mensalmente, conforme a publicação mensal dos dados pela Receita Federal.
-        </p>
-
-      <div class="data-stats">
-        <div class="stat-card">
-          <div class="stat-icon">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
-              <circle cx="9" cy="7" r="4"></circle>
-              <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
-              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-            </svg>
+resposta = requests.get(
+    <span class="j-string">"https://api-buscacnpjsimples.com.br/cnpj/00000000000191"</span>
+)
+print(resposta.json()[<span class="j-string">"razao_social"</span>])</pre>
           </div>
-          <div class="stat-content">
-            <div class="stat-label">Total de CNPJs</div>
-            <div class="stat-value">67.640.759</div>
-          </div>
-        </div>
+        </section>
 
-        <div class="stat-card">
-          <div class="stat-icon">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-              <line x1="16" y1="2" x2="16" y2="6"></line>
-              <line x1="8" y1="2" x2="8" y2="6"></line>
-              <line x1="3" y1="10" x2="21" y2="10"></line>
-            </svg>
-          </div>
-          <div class="stat-content">
-            <div class="stat-label">Última atualização</div>
-            <div class="stat-value">16/09/2025</div>
-            <div class="stat-time">13:50</div>
-          </div>
-        </div>
-      </div>
+        <section id="cnpj">
+          <h2>Como escrever o CNPJ</h2>
+          <p>Do jeito que você tiver: com ou sem pontos, barra e traço. O novo CNPJ, que mistura letras e números, também funciona.</p>
+          <dl class="rows">
+            <div><dt>Só os números</dt><dd><code>00000000000191</code></dd></div>
+            <div><dt>Com pontuação</dt><dd><code>00.000.000/0001-91</code></dd></div>
+            <div><dt>Com letras</dt><dd><code>12.ABC.345/01DE-35</code></dd></div>
+          </dl>
+        </section>
 
-      <div class="download-section">
-        <div class="download-info">
-          <h4>Base Completa para Download</h4>
-          <p>Prefere trabalhar offline ou integrar localmente? Baixe a base completa de CNPJs em um único arquivo ZIP e processe no seu próprio ambiente. O pacote é atualizado mensalmente, em formato aberto.</p>
-        </div>
-        <button type="button" class="pix-button download-button">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-            <polyline points="7 10 12 15 17 10"></polyline>
-            <line x1="12" y1="15" x2="12" y2="3"></line>
-          </svg>
-          Download Base Completa (.zip)
-        </button>
-      </div>
-      </div>
-    </section>
+        <section id="resposta">
+          <h2>O que você recebe</h2>
+          <p>Uma ficha da empresa em JSON, um formato que qualquer linguagem de programação lê. Estes são os campos mais usados:</p>
+          <dl class="rows wide">
+            <div><dt><code>razao_social</code></dt><dd>O nome oficial da empresa.</dd></div>
+            <div><dt><code>nome_fantasia</code></dt><dd>O nome que aparece na fachada.</dd></div>
+            <div><dt><code>situacao_cadastral</code></dt><dd>Se está ativa, baixada (encerrada), suspensa, inapta ou nula.</dd></div>
+            <div><dt><code>data_inicio_atividade</code></dt><dd>Quando a empresa abriu.</dd></div>
+            <div><dt><code>cnae_principal</code></dt><dd>O que ela faz, com o código da atividade.</dd></div>
+            <div><dt><code>porte_empresa</code></dt><dd>Se é microempresa, pequena ou de outro porte.</dd></div>
+            <div><dt><code>capital_social</code></dt><dd>Quanto os sócios declararam ter investido, em reais.</dd></div>
+            <div><dt><code>telefones</code></dt><dd>Lista com os telefones da empresa.</dd></div>
+            <div><dt><code>opcao_simples</code></dt><dd>Se está no Simples Nacional. Para MEI, veja <code>opcao_mei</code>.</dd></div>
+            <div><dt><code>QSA</code></dt><dd>Lista com os sócios e administradores.</dd></div>
+          </dl>
+          <details>
+            <summary>Ver os outros campos</summary>
+          <dl class="rows wide">
+            <div><dt><code>cnpj</code></dt><dd>O número, sem pontuação.</dd></div>
+            <div><dt><code>matriz_filial</code></dt><dd>Se é a matriz ou uma filial.</dd></div>
+            <div><dt><code>data_situacao_cadastral</code></dt><dd>Desde quando vale a situação atual.</dd></div>
+            <div><dt><code>motivo_situacao_cadastral</code></dt><dd>Por que a situação mudou.</dd></div>
+            <div><dt><code>situacao_especial</code></dt><dd>Casos como recuperação judicial ou falência. A data fica em <code>data_situacao_especial</code>.</dd></div>
+            <div><dt><code>cnaes_secundarios</code></dt><dd>Lista das outras atividades. O total fica em <code>cnaes_secundarios_count</code>.</dd></div>
+            <div><dt><code>natureza_juridica</code></dt><dd>O tipo de empresa, como sociedade limitada.</dd></div>
+            <div><dt><code>qualificacao_responsavel</code></dt><dd>O cargo de quem responde pela empresa.</dd></div>
+            <div><dt><code>ente_federativo_responsavel</code></dt><dd>O governo responsável, no caso de órgãos públicos.</dd></div>
+            <div><dt><code>logradouro</code></dt><dd>A rua ou avenida.</dd></div>
+            <div><dt><code>numero</code></dt><dd>O número do endereço. Pode vir como texto, por exemplo <q>S/N</q>.</dd></div>
+            <div><dt><code>complemento</code></dt><dd>Sala, andar ou bloco.</dd></div>
+            <div><dt><code>bairro</code></dt><dd>O bairro.</dd></div>
+            <div><dt><code>cep</code></dt><dd>O CEP, só com números.</dd></div>
+            <div><dt><code>municipio</code></dt><dd>A cidade.</dd></div>
+            <div><dt><code>uf</code></dt><dd>O estado. Empresas no exterior vêm com <code>EX</code>.</dd></div>
+            <div><dt><code>pais</code></dt><dd>O país.</dd></div>
+            <div><dt><code>email</code></dt><dd>O e-mail de contato.</dd></div>
+            <div><dt><code>data_opcao_simples</code></dt><dd>Quando entrou no Simples. A saída fica em <code>data_exclusao_simples</code>.</dd></div>
+            <div><dt><code>opcao_mei</code></dt><dd>Se é MEI. As datas ficam em <code>data_opcao_mei</code> e <code>data_exclusao_mei</code>.</dd></div>
+          </dl>
+          </details>
+          <p>Quando a Receita não tem uma informação, o campo vem como <code>null</code> ou como uma lista vazia. As datas vêm com o ano na frente: <code>2025-10-31</code>.</p>
+          <p><a href="https://github.com/iamhenriquemachado/buscacnpjsimples/blob/main/backend/database/sample.json" target="_blank" rel="noopener noreferrer">Ver uma resposta completa</a></p>
+        </section>
 
-    <!-- APOIE O PROJETO -->
-<section class="support" id="apoiar">
-  <div class="support-header">
-    <div class="support-icon">
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
-      </svg>
-    </div>
-    <div class="support-text">
-      <h3>Apoie este projeto</h3>
-      <p class="support-subtitle">
-        Este projeto é 100% gratuito e open-source, mantido com dedicação para a comunidade de desenvolvedores.
-      </p>
-    </div>
-  </div>
+        <section id="erros">
+          <h2>Quando algo dá errado</h2>
+          <p>A resposta traz um número que indica o problema e uma <code>mensagem</code> que explica o que houve.</p>
+          <dl class="rows">
+            <div><dt>400</dt><dd>O CNPJ foi digitado errado. Confira os números.</dd></div>
+            <div><dt>404</dt><dd>O número é válido, mas não está nos nossos dados. Se a empresa é nova, tente de novo no mês que vem.</dd></div>
+            <div><dt>429</dt><dd>Você fez consultas demais em pouco tempo. Espere um pouco.</dd></div>
+            <div><dt>503</dt><dd>O problema é do nosso lado. Tente de novo em alguns minutos.</dd></div>
+          </dl>
+        </section>
 
-  <div class="support-content">
-    <div class="support-info">
-      <h4>Por que apoiar?</h4>
-      <ul class="support-benefits">
-        <li>
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="20 6 9 17 4 12"></polyline>
-          </svg>
-          <span>Mantém a API sempre online e disponível</span>
-        </li>
-        <li>
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="20 6 9 17 4 12"></polyline>
-          </svg>
-          <span>Garante atualizações mensais da base de dados</span>
-        </li>
-        <li>
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="20 6 9 17 4 12"></polyline>
-          </svg>
-          <span>Cobre custos de infraestrutura e servidores</span>
-        </li>
-        <li>
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="20 6 9 17 4 12"></polyline>
-          </svg>
-          <span>Incentiva melhorias e novas funcionalidades</span>
-        </li>
-      </ul>
-    </div>
+        <section id="limites">
+          <h2>Limite de consultas</h2>
+          <p>Até 50 por segundo, o que sobra para a maioria dos projetos. Se passar disso, você fica 1 minuto sem acesso. Se acontecer de novo, a pausa sobe para 5 e depois para 15 minutos.</p>
+          <p>Está programando? O cabeçalho <code>Retry-After</code> diz quantos segundos faltam para voltar.</p>
+        </section>
 
-    <div class="support-action">
-      <div class="pix-card">
-        <div class="pix-header">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="currentColor">
-            <path d="M242.4 292.5C247.8 287.1 257.1 287.1 262.5 292.5L339.5 369.5C353.7 383.7 372.6 391.5 392.6 391.5H407.7L310.6 488.6C280.3 518.1 231.1 518.1 200.8 488.6L103.3 391.2H112.6C132.6 391.2 151.5 383.4 165.7 369.2L242.4 292.5zM262.5 218.9C256.1 224.4 247.9 224.5 242.4 218.9L165.7 142.2C151.5 127.1 132.6 120.2 112.6 120.2H103.3L200.7 22.76C231.1-7.586 280.3-7.586 310.6 22.76L407.8 119.9H392.6C372.6 119.9 353.7 127.7 339.5 141.9L262.5 218.9zM112.6 142.7C126.4 142.7 139.1 148.3 149.7 158.1L226.4 234.8C235.8 244.2 245.6 251.1 256.1 256C245.6 260.9 235.8 267.8 226.4 277.2L149.7 353.9C139.1 363.7 126.4 369.3 112.6 369.3H16L93.08 292.2C102.7 282.5 102.7 267.1 93.08 257.4L16 180.3H112.6zM403.5 180.3H496L418.9 257.4C409.3 267.1 409.3 282.5 418.9 292.2L496 369.3H403.5C389.6 369.3 376.9 363.7 366.3 353.9L289.6 277.2C280.2 267.8 270.4 260.9 259.9 256C270.4 251.1 280.2 244.2 289.6 234.8L366.3 158.1C376.9 148.3 389.6 142.7 403.5 142.7V180.3z"/>
-          </svg>
-          <h4>Apoie via Pix</h4>
-        </div>
-        <p>Contribua com qualquer valor de forma rápida e segura</p>
-        <button class="pix-button" onclick="copyPixKey()">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-          </svg>
-          Copiar chave Pix
-        </button>
-        <p id="pixMessage" class="pix-message"></p>
-      </div>
-
-      <div class="github-card">
-        <div class="github-header">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
-          </svg>
-          <h4>Contribua no GitHub</h4>
-        </div>
-        <p>Dê uma estrela, reporte bugs ou contribua com código</p>
-        <a href="https://github.com" target="_blank" rel="noopener noreferrer" class="github-button">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-          </svg>
-          Ver no GitHub
-        </a>
+        <section id="dados">
+          <h2>De onde vêm os dados</h2>
+          <p>Da própria Receita Federal, que publica esses arquivos para todo mundo uma vez por mês. Por isso, uma empresa aberta ou alterada há poucos dias pode demorar a aparecer aqui.</p>
+          <p>Algumas empresas têm o CPF do dono no nome. Nesses casos, escondemos parte do número.</p>
+          <p><a href="https://arquivos.receitafederal.gov.br/index.php/s/YggdBLfdninEJX9" target="_blank" rel="noopener noreferrer">Baixar os arquivos da Receita</a></p>
+        </section>
       </div>
     </div>
-  </div>
-
-  <div class="support-footer">
-    <p>🙏 Sua contribuição faz toda a diferença para manter este projeto gratuito e acessível para todos!</p>
-  </div>
-</section>
-
-    <!-- FAQ -->
-    <section class="faq" id="faq">
-      <div class="section-header">
-        <div class="section-icon">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"></circle>
-            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
-            <line x1="12" y1="17" x2="12.01" y2="17"></line>
-          </svg>
-        </div>
-        <div class="section-text">
-          <h3>Perguntas Frequentes</h3>
-          <p class="section-subtitle">Tire suas dúvidas sobre o funcionamento da API</p>
-        </div>
-      </div>
-      <div class="section-content">
-
-      <div class="faq-item">
-        <button class="faq-question">A API é gratuita?</button>
-        <div class="faq-answer">
-          <p>
-            Sim, a API Busca Cnpj Simples é gratuita. Não oferecemos suporte
-            dedicado, pois o projeto é open-source.
-          </p>
-        </div>
-      </div>
-
-      <div class="faq-item">
-        <button class="faq-question">
-          Os dados são consultados/atualizados em tempo real?
-        </button>
-        <div class="faq-answer">
-          <p>
-            Não. Os dados são atualizados mensalmente de acordo com a base de
-            dados da Receita Federal do Brasil.
-          </p>
-        </div>
-      </div>
-
-      <div class="faq-item">
-        <button class="faq-question">
-          Quanto tempo após a publicação da Receita Federal vocês atualizam a
-          base?
-        </button>
-        <div class="faq-answer">
-          <p>Em média de 2 a 3 dias após a publicação no site oficial.</p>
-        </div>
-      </div>
-
-      <div class="faq-item">
-        <button class="faq-question">
-          Existem limites de requisição para o uso da API?
-        </button>
-        <div class="faq-answer">
-          <p>
-            Sim, existe um limite de 50 requisições por IP/segundo. Caso você
-            ultrapasse este limite, iremos aplicar dois bloqueios temporários
-            e no terceiro, seu IP será bloqueado definitivamente.
-          </p>
-        </div>
-      </div>
-      </div>
-    </section>
-
-    
-<!-- Modal CNPJ - Adicione antes do fechamento do </main> -->
-<div class="modal-overlay" id="modalCnpj">
-  <div class="modal-container">
-    <!-- Header -->
-    <div class="modal-header">
-      <div class="modal-title-wrapper">
-        <div class="modal-icon">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-            <polyline points="14 2 14 8 20 8"></polyline>
-            <line x1="16" y1="13" x2="8" y2="13"></line>
-            <line x1="16" y1="17" x2="8" y2="17"></line>
-          </svg>
-        </div>
-        <h3 class="modal-title">Dados da Empresa</h3>
-      </div>
-      <button class="modal-close" onclick="closeModal()">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="18" y1="6" x2="6" y2="18"></line>
-          <line x1="6" y1="6" x2="18" y2="18"></line>
-        </svg>
-      </button>
-    </div>
-
-    <!-- Body -->
-    <div class="modal-body" id="modalContent">
-      <!-- Loading State -->
-      <div class="modal-loading">
-        <div class="spinner"></div>
-        <p class="modal-loading-text">Consultando CNPJ...</p>
-      </div>
-    </div>
-  </div>
-</div>
   </main>
 
-  <!-- FOOTER -->
-<footer>
-  <p id="footer-text">© <span id="year"></span> Brasil CNPJ Simples. Open-source sob licença MIT.</p>
-
-  <script>
-    document.addEventListener("DOMContentLoaded", function () {
-      const yearSpan = document.getElementById("year");
-      yearSpan.textContent = new Date().getFullYear();
-    });
-  </script>
-</footer>
-
-
-  <script src="./scripts/animations.js"></script>
+  <footer>
+    <p>© <span id="year">2025</span> Busca CNPJ Simples. Um projeto aberto e independente, sem ligação com a Receita Federal.</p>
+  </footer>
 </body>
 
 </html>

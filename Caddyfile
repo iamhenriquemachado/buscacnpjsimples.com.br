@@ -1,0 +1,18 @@
+{$SITE_ADDRESS} {
+	root * /srv
+	encode zstd gzip
+	file_server
+	header {
+		Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://api-buscacnpjsimples.com.br http://localhost:8000; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+}
+
+{$API_ADDRESS} {
+	encode zstd gzip
+	# Por padrão o Caddy descarta o X-Forwarded-For enviado pelo cliente.
+	reverse_proxy api:8000
+	header -Server
+}

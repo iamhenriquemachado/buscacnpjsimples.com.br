@@ -1,0 +1,8 @@
+*
+!pyproject.toml
+!uv.lock
+!config.py
+!dataset.py
+!api/*.py
+!etl/*.py
+!scripts/*.py

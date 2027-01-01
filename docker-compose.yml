@@ -1,0 +1,69 @@
+services:
+  api:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      # Só o Caddy pode informar o IP real do cliente.
+      FORWARDED_ALLOW_IPS: 172.28.0.10
+      API_MEMORY_LIMIT: ${API_MEMORY_LIMIT:-1GB}
+    volumes:
+      - data:/data:ro
+    ports:
+      - "127.0.0.1:8000:8000"
+    networks:
+      - web
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-http://localhost}
+      API_ADDRESS: ${API_ADDRESS:-http://api.localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./frontend:/srv:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      web:
+        ipv4_address: 172.28.0.10
+    depends_on:
+      - api
+
+  # Sob demanda: docker compose run --rm etl
+  etl:
+    build: ./backend
+    profiles: [etl]
+    entrypoint: ["python", "-m", "scripts.run_etl"]
+    environment:
+      ETL_MEMORY_LIMIT: ${ETL_MEMORY_LIMIT:-2GB}
+      ETL_THREADS: ${ETL_THREADS:-4}
+    volumes:
+      - data:/data
+    networks:
+      - web
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+networks:
+  web:
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24
+
+volumes:
+  data:
+  caddy_data:
+  caddy_config:
